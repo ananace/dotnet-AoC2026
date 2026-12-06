@@ -21,19 +21,17 @@ public class Day6 : ISolution
         set.Add(light);
         if (!lights.ContainsKey(light))
           lights.Add(light, new HashSet<int>());
-        var otherside = lights[light];
-        otherside.Add(key);
+        lights[light].Add(key);
       }
     }
   }
 
   public void Part1() {
     var removed = new HashSet<int>();
-    var toRemove = new List<int>();
     var remaining = lights.Keys.ToList();
     while (remaining.Count > 1)
     {
-      toRemove.Clear();
+      var toRemove = new List<int>();
       foreach (var kv in lights)
       {
         var realCount = kv.Value.Count(k => !removed.Contains(k));
@@ -74,10 +72,9 @@ public class Day6 : ISolution
     var grid = BuildGrid();
 
     (int x, int y) solutionPos = (-1, -1);
-    for (int iter = 0; iter < 8; ++iter)
+    for (int iter = 1; iter < 9; ++iter)
     {
       var indices = new Dictionary<int, int>();
-
       for (int y = 0; y < grid.size; ++y)
       {
         for (int x = 0; x < grid.size; ++x)
@@ -85,35 +82,31 @@ public class Day6 : ISolution
           {
             indices.Add(grid.vertices[y * grid.size + x], y * grid.size + x);
             if (indices.Count == positions.Count)
-              break;
+              goto foundAll;
           }
-
-        if (indices.Count == positions.Count)
-          break;
       }
+      foundAll:
       
       var diff12 = (
         (indices[2] % grid.size) - (indices[1] % grid.size),
         (indices[2] / grid.size) - (indices[1] / grid.size)
       );
-
       if (diff12 == wanted12)
       {
-        var delta = (
+        (int x, int y) delta = (
           (indices[1] % grid.size) - positions[1].x,
           (indices[1] / grid.size) - positions[1].y
         );
         var solutionInd = indices[positions.Keys.Last()];
 
         solutionPos = (
-          (solutionInd % grid.size) - delta.Item1,
-          (solutionInd / grid.size) - delta.Item2
+          (solutionInd % grid.size) - delta.x,
+          (solutionInd / grid.size) - delta.y
         );
-
         break;
       }
 
-      if ((iter + 1) % 4 == 0)
+      if (iter % 4 == 0)
       {
         // Console.WriteLine("Flipping grid");
         var flipped = new int[grid.size * grid.size];
@@ -136,7 +129,7 @@ public class Day6 : ISolution
     if (solutionPos == (-1, -1))
       throw new ApplicationException("Failed to find solution");
 
-    Console.WriteLine($"Part 2: {solutionPos}");
+    Console.WriteLine($"Part 2: {solutionPos.x},{solutionPos.y}");
   }
 
   (int[] vertices, int size) BuildGrid()
@@ -144,10 +137,9 @@ public class Day6 : ISolution
     var gridSize = (int)Math.Sqrt(lights.Keys.Count);
     var grid = new int[gridSize * gridSize];
 
-    var corners = lights.Where(f => f.Value.Count == 2);
-    var startPoint = corners.First();
-    grid[0] = startPoint.Key;
-    var topLine = FindCorner(startPoint.Key, startPoint.Value.First(), lights[startPoint.Value.First()], gridSize);
+    var corner = lights.First(f => f.Value.Count == 2);
+    grid[0] = corner.Key;
+    var topLine = FindCorner(corner.Key, corner.Value.First(), lights[corner.Value.First()], gridSize);
 
     int i = 1;
     foreach (var node in topLine)
@@ -166,22 +158,18 @@ public class Day6 : ISolution
 
   IEnumerable<int> FindCorner(int from, int at, IEnumerable<int> candidates, int distance)
   {
-    if (distance <= 0)
-      return new int[0];
+    if (distance > 0)
+      foreach (var candidate in candidates.Where(c => c != from))
+      {
+        if (lights[candidate].Count == 2)
+          return new int[] { at, candidate };
+        if (lights[candidate].Count != 3)
+          continue;
 
-    foreach (var candidate in candidates)
-    {
-      if (candidate == from)
-        continue;
-      if (lights[candidate].Count == 2)
-        return new int[] { at, candidate };
-      if (lights[candidate].Count != 3)
-        continue;
-
-      var test = FindCorner(at, candidate, lights[candidate], distance - 1);
-      if (test.Any())
-        return new int[] { at }.Concat(test);
-    }
+        var test = FindCorner(at, candidate, lights[candidate], distance - 1);
+        if (test.Any())
+          return new int[] { at }.Concat(test);
+      }
 
     return new int[0];
   }
