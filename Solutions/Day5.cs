@@ -105,17 +105,18 @@ public class Day5 : ISolution
     results.Add(0);
     while (true)
     {
+      bool modified = false;
       var last = results.ToList();
       foreach (var num in last)
         foreach (var button in buttons)
         {
           var newNum = button.Apply(num);
           if (newNum <= 9999)
-            results.Add(newNum);
+            if (results.Add(newNum))
+              modified = true;
         }
 
-      Console.WriteLine(results.Count);
-      if (last.Count == results.Count)
+      if (!modified)
         break;
     }
 
